@@ -1,8 +1,8 @@
 {
-  "name": "APEX Workout Timer",
-  "short_name": "APEX",
+  "name": "Workout Timer",
+  "short_name": "Timer",
   "description": "Track your workouts with precision audio timing",
-  "start_url": "/",
+  "start_url": "/workout-timer/",
   "display": "standalone",
   "background_color": "#0a0a0f",
   "theme_color": "#0a0a0f",
