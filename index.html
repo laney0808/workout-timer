@@ -1,0 +1,1303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0a0a0f">
+<title>APEX — Workout Timer</title>
+<link rel="manifest" href="manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Barlow+Condensed:wght@300;400;500;600;700;800;900&family=Barlow:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --bg2: #12121a;
+    --bg3: #1a1a26;
+    --border: #2a2a40;
+    --accent: #e8ff47;
+    --accent2: #47ffe8;
+    --accent3: #ff4778;
+    --text: #f0f0f8;
+    --text2: #8888aa;
+    --text3: #555570;
+    --radius: 12px;
+    --font-display: 'Barlow Condensed', sans-serif;
+    --font-mono: 'Space Mono', monospace;
+    --font-body: 'Barlow', sans-serif;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; overflow: hidden; background: var(--bg); color: var(--text); font-family: var(--font-body); }
+
+  /* LAYOUT */
+  #app { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
+  #main-content { flex: 1; overflow-y: auto; overflow-x: hidden; padding-bottom: 80px; }
+  #main-content::-webkit-scrollbar { display: none; }
+
+  /* NAV */
+  #bottom-nav {
+    position: fixed; bottom: 0; left: 0; right: 0;
+    display: flex; background: var(--bg2); border-top: 1px solid var(--border);
+    padding-bottom: env(safe-area-inset-bottom);
+    z-index: 100;
+  }
+  .nav-btn {
+    flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 10px 4px 8px; gap: 3px; border: none; background: none; color: var(--text3);
+    font-family: var(--font-display); font-size: 10px; font-weight: 600; letter-spacing: 1px;
+    text-transform: uppercase; cursor: pointer; transition: color .2s;
+  }
+  .nav-btn svg { width: 22px; height: 22px; transition: stroke .2s; }
+  .nav-btn.active { color: var(--accent); }
+  .nav-btn.active svg { stroke: var(--accent); }
+
+  /* PAGES */
+  .page { display: none; padding: 0; }
+  .page.active { display: block; }
+
+  /* HEADER */
+  .page-header {
+    position: sticky; top: 0; z-index: 50;
+    padding: 16px 20px 12px;
+    background: var(--bg);
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .page-title {
+    font-family: var(--font-display); font-size: 28px; font-weight: 900;
+    letter-spacing: -0.5px; text-transform: uppercase;
+    color: var(--text);
+  }
+  .page-title span { color: var(--accent); }
+
+  /* BUTTONS */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    border: none; cursor: pointer; font-family: var(--font-display);
+    font-weight: 700; letter-spacing: 0.5px; text-transform: uppercase;
+    transition: all .15s; border-radius: var(--radius);
+  }
+  .btn-primary { background: var(--accent); color: #0a0a0f; padding: 10px 18px; font-size: 13px; }
+  .btn-primary:active { transform: scale(.97); }
+  .btn-ghost { background: var(--bg3); color: var(--text); padding: 10px 14px; font-size: 12px; border: 1px solid var(--border); }
+  .btn-ghost:active { background: var(--border); }
+  .btn-danger { background: transparent; color: var(--accent3); padding: 8px 12px; font-size: 12px; border: 1px solid var(--accent3); }
+  .btn-sm { padding: 6px 10px; font-size: 11px; }
+  .btn-icon { width: 36px; height: 36px; padding: 0; background: var(--bg3); border: 1px solid var(--border); border-radius: 8px; color: var(--text2); }
+  .btn-icon svg { width: 16px; height: 16px; }
+
+  /* CARDS */
+  .card {
+    background: var(--bg2); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 16px; margin: 12px 16px;
+  }
+  .card-title { font-family: var(--font-display); font-size: 11px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: var(--text3); margin-bottom: 10px; }
+
+  /* FORMS */
+  .form-group { margin-bottom: 14px; }
+  .form-label { display: block; font-family: var(--font-display); font-size: 10px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: var(--text3); margin-bottom: 6px; }
+  .form-input {
+    width: 100%; background: var(--bg3); border: 1px solid var(--border); border-radius: 8px;
+    color: var(--text); font-family: var(--font-body); font-size: 15px; padding: 10px 12px;
+    outline: none; transition: border-color .2s;
+  }
+  .form-input:focus { border-color: var(--accent); }
+  .form-input::placeholder { color: var(--text3); }
+  textarea.form-input { resize: vertical; min-height: 80px; }
+
+  /* TOGGLE */
+  .toggle-group { display: flex; background: var(--bg3); border-radius: 8px; padding: 3px; border: 1px solid var(--border); }
+  .toggle-opt { flex: 1; text-align: center; padding: 8px; font-family: var(--font-display); font-size: 12px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: var(--text2); border-radius: 6px; cursor: pointer; transition: all .2s; }
+  .toggle-opt.active { background: var(--accent); color: #0a0a0f; }
+
+  /* LIST ITEMS */
+  .list-item {
+    display: flex; align-items: center; gap: 12px;
+    background: var(--bg2); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 14px 16px; margin: 8px 16px;
+    transition: border-color .2s;
+  }
+  .list-item:active { border-color: var(--accent); }
+  .list-item-icon {
+    width: 40px; height: 40px; border-radius: 10px;
+    background: var(--bg3); display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0; font-size: 20px;
+  }
+  .list-item-body { flex: 1; min-width: 0; }
+  .list-item-title { font-family: var(--font-display); font-size: 16px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .list-item-sub { font-size: 12px; color: var(--text2); margin-top: 2px; }
+  .list-item-actions { display: flex; gap: 6px; flex-shrink: 0; }
+
+  /* BADGE */
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 20px; font-family: var(--font-display); font-size: 10px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; }
+  .badge-duration { background: rgba(232,255,71,.15); color: var(--accent); border: 1px solid rgba(232,255,71,.3); }
+  .badge-quantity { background: rgba(71,255,232,.15); color: var(--accent2); border: 1px solid rgba(71,255,232,.3); }
+
+  /* MODAL */
+  .modal-overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,.8); z-index: 200;
+    display: flex; align-items: flex-end; justify-content: center;
+    opacity: 0; pointer-events: none; transition: opacity .25s;
+  }
+  .modal-overlay.open { opacity: 1; pointer-events: all; }
+  .modal {
+    background: var(--bg2); border: 1px solid var(--border); border-radius: 20px 20px 0 0;
+    width: 100%; max-width: 500px; padding: 20px; padding-bottom: calc(20px + env(safe-area-inset-bottom));
+    max-height: 92vh; overflow-y: auto;
+    transform: translateY(100%); transition: transform .3s cubic-bezier(.34,1.2,.64,1);
+  }
+  .modal-overlay.open .modal { transform: translateY(0); }
+  .modal-handle { width: 40px; height: 4px; background: var(--border); border-radius: 2px; margin: 0 auto 16px; }
+  .modal-title { font-family: var(--font-display); font-size: 22px; font-weight: 900; text-transform: uppercase; letter-spacing: -0.5px; margin-bottom: 18px; }
+
+  /* WORKOUT RUNNER */
+  #runner-overlay {
+    position: fixed; inset: 0; z-index: 300;
+    background: var(--bg);
+    display: none; flex-direction: column;
+  }
+  #runner-overlay.open { display: flex; }
+  #runner-header { padding: 16px 20px; display: flex; align-items: center; gap: 12px; border-bottom: 1px solid var(--border); }
+  #runner-workout-name { font-family: var(--font-display); font-size: 20px; font-weight: 900; text-transform: uppercase; flex: 1; }
+  #runner-body { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px; }
+  #runner-phase-label { font-family: var(--font-display); font-size: 12px; font-weight: 700; letter-spacing: 3px; text-transform: uppercase; color: var(--text3); margin-bottom: 8px; }
+  #runner-move-name { font-family: var(--font-display); font-size: 36px; font-weight: 900; text-transform: uppercase; text-align: center; letter-spacing: -1px; margin-bottom: 4px; }
+  #runner-move-detail { font-size: 14px; color: var(--text2); margin-bottom: 30px; text-align: center; }
+
+  #runner-circle {
+    position: relative; width: 220px; height: 220px; margin-bottom: 30px;
+  }
+  #runner-circle svg { position: absolute; inset: 0; transform: rotate(-90deg); }
+  #runner-circle-bg { fill: none; stroke: var(--bg3); stroke-width: 8; }
+  #runner-circle-progress { fill: none; stroke: var(--accent); stroke-width: 8; stroke-linecap: round; transition: stroke-dashoffset .5s linear, stroke .3s; }
+  #runner-circle-rest { stroke: var(--accent2); }
+  #runner-time-display {
+    position: absolute; inset: 0; display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+  }
+  #runner-time { font-family: var(--font-mono); font-size: 52px; font-weight: 700; line-height: 1; color: var(--accent); }
+  #runner-time.rest { color: var(--accent2); }
+  #runner-count { font-family: var(--font-display); font-size: 18px; font-weight: 700; color: var(--text2); margin-top: 4px; }
+
+  #runner-progress { width: 100%; margin-bottom: 20px; }
+  #runner-progress-label { display: flex; justify-content: space-between; font-size: 12px; color: var(--text3); margin-bottom: 6px; font-family: var(--font-display); font-weight: 700; letter-spacing: 1px; text-transform: uppercase; }
+  #runner-progress-bar { height: 4px; background: var(--bg3); border-radius: 2px; }
+  #runner-progress-fill { height: 100%; background: var(--accent); border-radius: 2px; transition: width .3s; }
+
+  #runner-controls { display: flex; gap: 12px; }
+  .runner-ctrl-btn {
+    border: none; cursor: pointer; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    transition: transform .1s;
+  }
+  .runner-ctrl-btn:active { transform: scale(.92); }
+  #runner-pause-btn { width: 72px; height: 72px; background: var(--accent); color: #0a0a0f; }
+  #runner-pause-btn svg { width: 28px; height: 28px; }
+  #runner-skip-btn, #runner-prev-btn { width: 52px; height: 52px; background: var(--bg3); color: var(--text); border: 1px solid var(--border); }
+  #runner-skip-btn svg, #runner-prev-btn svg { width: 20px; height: 20px; }
+
+  #runner-queue { padding: 0 20px 20px; border-top: 1px solid var(--border); padding-top: 16px; }
+  #runner-queue-title { font-family: var(--font-display); font-size: 10px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: var(--text3); margin-bottom: 10px; }
+  .queue-item { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--bg3); }
+  .queue-item.current { color: var(--accent); }
+  .queue-item.done { opacity: .4; }
+  .queue-item-num { font-family: var(--font-mono); font-size: 11px; color: var(--text3); width: 20px; }
+  .queue-item-name { font-family: var(--font-display); font-size: 13px; font-weight: 700; text-transform: uppercase; flex: 1; }
+  .queue-item-dur { font-size: 12px; color: var(--text2); }
+
+  /* CALENDAR */
+  #calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; padding: 0 16px; }
+  .cal-day-header { text-align: center; font-family: var(--font-display); font-size: 10px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: var(--text3); padding: 8px 0; }
+  .cal-day {
+    aspect-ratio: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    border-radius: 8px; cursor: pointer; position: relative; transition: background .15s;
+    font-family: var(--font-display); font-size: 14px; font-weight: 600;
+  }
+  .cal-day:active { background: var(--bg3); }
+  .cal-day.other-month { color: var(--text3); }
+  .cal-day.today { color: var(--accent); font-weight: 900; }
+  .cal-day.today::after { content: ''; position: absolute; bottom: 4px; left: 50%; transform: translateX(-50%); width: 4px; height: 4px; background: var(--accent); border-radius: 50%; }
+  .cal-day.has-workout::before { content: ''; position: absolute; top: 4px; right: 4px; width: 5px; height: 5px; background: var(--accent2); border-radius: 50%; }
+  .cal-day.selected { background: var(--accent); color: #0a0a0f; }
+  .cal-day.selected::after { background: #0a0a0f; }
+
+  /* DRAG HANDLE */
+  .drag-handle { cursor: grab; color: var(--text3); padding: 0 4px; }
+  .drag-handle:active { cursor: grabbing; }
+  .drag-handle svg { width: 16px; height: 16px; }
+
+  /* SECTION */
+  .section-label { padding: 16px 20px 8px; font-family: var(--font-display); font-size: 10px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: var(--text3); }
+
+  /* EMPTY STATE */
+  .empty-state { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 60px 20px; gap: 12px; }
+  .empty-state-icon { font-size: 48px; opacity: .5; }
+  .empty-state-text { font-family: var(--font-display); font-size: 16px; font-weight: 700; text-transform: uppercase; color: var(--text3); }
+
+  /* DONE SCREEN */
+  #done-screen { display: none; flex-direction: column; align-items: center; justify-content: center; position: fixed; inset: 0; z-index: 400; background: var(--bg); }
+  #done-screen.show { display: flex; }
+  #done-screen h1 { font-family: var(--font-display); font-size: 60px; font-weight: 900; text-transform: uppercase; color: var(--accent); letter-spacing: -2px; }
+  #done-screen p { color: var(--text2); margin: 8px 0 30px; font-family: var(--font-display); font-size: 16px; font-weight: 500; }
+
+  /* SORTABLE */
+  .sortable-ghost { opacity: .3; }
+
+  /* CHIPS */
+  .chip { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 20px; background: var(--bg3); border: 1px solid var(--border); font-size: 12px; color: var(--text2); cursor: pointer; margin: 3px; font-family: var(--font-display); font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
+  .chip.selected { background: rgba(232,255,71,.1); border-color: var(--accent); color: var(--accent); }
+
+  /* INLINE ROW */
+  .row { display: flex; gap: 10px; }
+  .row > * { flex: 1; }
+
+  /* INFO ROW */
+  .info-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--bg3); }
+  .info-row:last-child { border: none; }
+  .info-key { font-size: 13px; color: var(--text2); }
+  .info-val { font-family: var(--font-mono); font-size: 13px; color: var(--text); }
+
+  /* FLOATING ADD */
+  .fab { position: fixed; bottom: calc(80px + env(safe-area-inset-bottom) + 16px); right: 20px; width: 52px; height: 52px; border-radius: 50%; background: var(--accent); color: #0a0a0f; border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 20px rgba(232,255,71,.4); transition: transform .15s; z-index: 90; }
+  .fab:active { transform: scale(.92); }
+  .fab svg { width: 24px; height: 24px; }
+
+  /* WORKOUT SETS LIST */
+  .set-row { display: flex; align-items: center; gap: 8px; background: var(--bg3); border-radius: 8px; padding: 10px 12px; margin-bottom: 6px; }
+  .set-row-body { flex: 1; min-width: 0; }
+  .set-row-name { font-family: var(--font-display); font-size: 13px; font-weight: 700; text-transform: uppercase; }
+  .set-row-detail { font-size: 11px; color: var(--text2); margin-top: 2px; }
+
+  /* CALENDAR WORKOUT ITEM */
+  .cal-workout-item { display: flex; align-items: center; gap: 10px; padding: 12px 16px; background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; margin: 6px 16px; cursor: pointer; }
+  .cal-workout-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent2); flex-shrink: 0; }
+  .cal-workout-name { font-family: var(--font-display); font-size: 14px; font-weight: 700; text-transform: uppercase; flex: 1; }
+  .cal-workout-time { font-size: 12px; color: var(--text2); }
+
+  /* number input no arrows */
+  input[type=number] { -moz-appearance: textfield; }
+  input[type=number]::-webkit-outer-spin-button, input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; }
+
+  /* SWIPE TO DELETE */
+  .swipeable { position: relative; overflow: hidden; }
+  
+  /* Notification */
+  .toast { position: fixed; top: 20px; left: 50%; transform: translateX(-50%) translateY(-100px); background: var(--bg2); border: 1px solid var(--border); border-radius: 12px; padding: 12px 20px; font-family: var(--font-display); font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; z-index: 500; transition: transform .3s cubic-bezier(.34,1.2,.64,1); white-space: nowrap; }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+
+  /* Checkbox */
+  .checkbox-row { display: flex; align-items: center; gap: 10px; padding: 10px 0; cursor: pointer; }
+  .checkbox-box { width: 20px; height: 20px; border: 2px solid var(--border); border-radius: 5px; background: var(--bg3); flex-shrink: 0; display: flex; align-items: center; justify-content: center; transition: all .15s; }
+  .checkbox-row input:checked ~ .checkbox-box { background: var(--accent); border-color: var(--accent); }
+  .checkbox-row input { display: none; }
+  .checkbox-label { font-family: var(--font-display); font-size: 14px; font-weight: 600; text-transform: uppercase; }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="main-content">
+
+    <!-- MOVES PAGE -->
+    <div class="page active" id="page-moves">
+      <div class="page-header">
+        <div class="page-title">Move<span>s</span></div>
+        <button class="btn btn-primary btn-sm" onclick="openMoveModal()">+ Add</button>
+      </div>
+      <div id="moves-list"></div>
+      <div id="moves-empty" class="empty-state" style="display:none">
+        <div class="empty-state-icon">🏋️</div>
+        <div class="empty-state-text">No moves yet</div>
+        <button class="btn btn-primary" onclick="openMoveModal()">Add First Move</button>
+      </div>
+    </div>
+
+    <!-- SETS PAGE -->
+    <div class="page" id="page-sets">
+      <div class="page-header">
+        <div class="page-title">Set<span>s</span></div>
+        <button class="btn btn-primary btn-sm" onclick="openSetModal()">+ Add</button>
+      </div>
+      <div id="sets-list"></div>
+      <div id="sets-empty" class="empty-state" style="display:none">
+        <div class="empty-state-icon">⏱️</div>
+        <div class="empty-state-text">No sets yet</div>
+        <button class="btn btn-primary" onclick="openSetModal()">Add First Set</button>
+      </div>
+    </div>
+
+    <!-- WORKOUTS PAGE -->
+    <div class="page" id="page-workouts">
+      <div class="page-header">
+        <div class="page-title">Work<span>outs</span></div>
+        <button class="btn btn-primary btn-sm" onclick="openWorkoutModal()">+ Add</button>
+      </div>
+      <div id="workouts-list"></div>
+      <div id="workouts-empty" class="empty-state" style="display:none">
+        <div class="empty-state-icon">💪</div>
+        <div class="empty-state-text">No workouts yet</div>
+        <button class="btn btn-primary" onclick="openWorkoutModal()">Create Workout</button>
+      </div>
+    </div>
+
+    <!-- CALENDAR PAGE -->
+    <div class="page" id="page-calendar">
+      <div class="page-header">
+        <div class="page-title">Sched<span>ule</span></div>
+        <div style="display:flex;gap:8px">
+          <button class="btn-icon btn" onclick="calPrev()"><svg fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><polyline points="15,18 9,12 15,6"/></svg></button>
+          <button class="btn-icon btn" onclick="calNext()"><svg fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><polyline points="9,18 15,12 9,6"/></svg></button>
+        </div>
+      </div>
+      <div style="padding: 12px 16px 0">
+        <div id="cal-month-label" style="font-family:var(--font-display);font-size:18px;font-weight:900;text-transform:uppercase;letter-spacing:-0.5px;margin-bottom:10px;"></div>
+        <div id="calendar-grid" class="calendar-grid">
+          <div class="cal-day-header">Sun</div><div class="cal-day-header">Mon</div>
+          <div class="cal-day-header">Tue</div><div class="cal-day-header">Wed</div>
+          <div class="cal-day-header">Thu</div><div class="cal-day-header">Fri</div>
+          <div class="cal-day-header">Sat</div>
+        </div>
+      </div>
+      <div class="section-label" id="cal-selected-label">Scheduled Workouts</div>
+      <div id="cal-workout-list"></div>
+    </div>
+
+  </div>
+
+  <!-- BOTTOM NAV -->
+  <nav id="bottom-nav">
+    <button class="nav-btn active" onclick="switchPage('moves', this)">
+      <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4.5 12.5l3-3 4 4 5-6 3 3"/><circle cx="7.5" cy="9.5" r="1"/></svg>
+      Moves
+    </button>
+    <button class="nav-btn" onclick="switchPage('sets', this)">
+      <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="4" rx="1"/><rect x="3" y="12" width="18" height="4" rx="1"/><rect x="3" y="19" width="18" height="2" rx="1"/></svg>
+      Sets
+    </button>
+    <button class="nav-btn" onclick="switchPage('workouts', this)">
+      <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><polyline points="12,7 12,12 15,15"/></svg>
+      Workouts
+    </button>
+    <button class="nav-btn" onclick="switchPage('calendar', this)">
+      <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+      Calendar
+    </button>
+  </nav>
+</div>
+
+<!-- MOVE MODAL -->
+<div class="modal-overlay" id="move-modal">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title" id="move-modal-title">New Move</div>
+    <div class="form-group">
+      <label class="form-label">Name</label>
+      <input class="form-input" id="move-name" placeholder="e.g. Push-up, Squat..." maxlength="40">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Category</label>
+      <div id="move-category-chips" style="margin-top:4px">
+        <span class="chip selected" data-cat="Strength">Strength</span>
+        <span class="chip" data-cat="Cardio">Cardio</span>
+        <span class="chip" data-cat="Core">Core</span>
+        <span class="chip" data-cat="Flexibility">Flexibility</span>
+        <span class="chip" data-cat="Balance">Balance</span>
+        <span class="chip" data-cat="Other">Other</span>
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Notes (optional)</label>
+      <textarea class="form-input" id="move-notes" placeholder="Tips, description..."></textarea>
+    </div>
+    <div style="display:flex;gap:10px;margin-top:6px">
+      <button class="btn btn-ghost" style="flex:1" onclick="closeMoveModal()">Cancel</button>
+      <button class="btn btn-primary" style="flex:2" onclick="saveMove()">Save Move</button>
+    </div>
+    <input type="hidden" id="move-editing-id">
+  </div>
+</div>
+
+<!-- SET MODAL -->
+<div class="modal-overlay" id="set-modal">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title" id="set-modal-title">New Set</div>
+    <div class="form-group">
+      <label class="form-label">Set Name</label>
+      <input class="form-input" id="set-name" placeholder="e.g. Push-up Burst..." maxlength="40">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Move</label>
+      <select class="form-input" id="set-move"></select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Type</label>
+      <div class="toggle-group">
+        <div class="toggle-opt active" data-type="duration" onclick="setType('duration')">Duration</div>
+        <div class="toggle-opt" data-type="quantity" onclick="setType('quantity')">Quantity</div>
+      </div>
+    </div>
+    <div id="set-duration-fields">
+      <div class="form-group">
+        <label class="form-label">Duration (seconds)</label>
+        <input class="form-input" id="set-duration" type="number" min="1" placeholder="30">
+      </div>
+    </div>
+    <div id="set-quantity-fields" style="display:none">
+      <div class="row">
+        <div class="form-group">
+          <label class="form-label">Reps / Quantity</label>
+          <input class="form-input" id="set-qty" type="number" min="1" placeholder="10">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Sec per rep</label>
+          <input class="form-input" id="set-sec-per-rep" type="number" min="1" placeholder="3">
+        </div>
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Rest After (seconds)</label>
+      <input class="form-input" id="set-rest" type="number" min="0" placeholder="15">
+    </div>
+    <div style="display:flex;gap:10px;margin-top:6px">
+      <button class="btn btn-ghost" style="flex:1" onclick="closeSetModal()">Cancel</button>
+      <button class="btn btn-primary" style="flex:2" onclick="saveSet()">Save Set</button>
+    </div>
+    <input type="hidden" id="set-editing-id">
+    <input type="hidden" id="set-type-val" value="duration">
+  </div>
+</div>
+
+<!-- WORKOUT MODAL -->
+<div class="modal-overlay" id="workout-modal">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title" id="workout-modal-title">New Workout</div>
+    <div class="form-group">
+      <label class="form-label">Workout Name</label>
+      <input class="form-input" id="workout-name" placeholder="e.g. Morning Blast..." maxlength="40">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Sets (drag to reorder)</label>
+      <div id="workout-sets-picker" style="margin-bottom:10px"></div>
+      <div id="workout-sets-list" style="margin-top:8px"></div>
+    </div>
+    <div style="display:flex;gap:10px;margin-top:6px">
+      <button class="btn btn-ghost" style="flex:1" onclick="closeWorkoutModal()">Cancel</button>
+      <button class="btn btn-primary" style="flex:2" onclick="saveWorkout()">Save Workout</button>
+    </div>
+    <input type="hidden" id="workout-editing-id">
+  </div>
+</div>
+
+<!-- SCHEDULE MODAL -->
+<div class="modal-overlay" id="schedule-modal">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title">Schedule Workout</div>
+    <div class="form-group">
+      <label class="form-label">Date</label>
+      <input class="form-input" id="schedule-date" type="date">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Workout</label>
+      <select class="form-input" id="schedule-workout"></select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Time (optional)</label>
+      <input class="form-input" id="schedule-time" type="time">
+    </div>
+    <div style="display:flex;gap:10px;margin-top:6px">
+      <button class="btn btn-ghost" style="flex:1" onclick="closeScheduleModal()">Cancel</button>
+      <button class="btn btn-primary" style="flex:2" onclick="saveSchedule()">Schedule</button>
+    </div>
+    <input type="hidden" id="schedule-editing-id">
+  </div>
+</div>
+
+<!-- WORKOUT RUNNER -->
+<div id="runner-overlay">
+  <div id="runner-header">
+    <button class="btn btn-icon" onclick="stopRunner()">
+      <svg fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+    </button>
+    <div id="runner-workout-name"></div>
+    <div style="font-family:var(--font-mono);font-size:13px;color:var(--text3)" id="runner-elapsed">00:00</div>
+  </div>
+  <div id="runner-body">
+    <div id="runner-phase-label">GET READY</div>
+    <div id="runner-move-name">—</div>
+    <div id="runner-move-detail"></div>
+    <div id="runner-circle">
+      <svg viewBox="0 0 220 220" width="220" height="220">
+        <circle id="runner-circle-bg" cx="110" cy="110" r="98"/>
+        <circle id="runner-circle-progress" cx="110" cy="110" r="98"/>
+      </svg>
+      <div id="runner-time-display">
+        <div id="runner-time">0</div>
+        <div id="runner-count"></div>
+      </div>
+    </div>
+    <div id="runner-progress">
+      <div id="runner-progress-label"><span>Progress</span><span id="runner-progress-text">0/0</span></div>
+      <div id="runner-progress-bar"><div id="runner-progress-fill" style="width:0%"></div></div>
+    </div>
+    <div id="runner-controls">
+      <button class="runner-ctrl-btn" id="runner-prev-btn" onclick="runnerPrev()">
+        <svg fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><polyline points="15,18 9,12 15,6"/></svg>
+      </button>
+      <button class="runner-ctrl-btn" id="runner-pause-btn" onclick="runnerTogglePause()">
+        <svg id="runner-pause-icon" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><line x1="10" y1="15" x2="10" y2="9"/><line x1="14" y1="15" x2="14" y2="9"/></svg>
+      </button>
+      <button class="runner-ctrl-btn" id="runner-skip-btn" onclick="runnerSkip()">
+        <svg fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><polyline points="9,18 15,12 9,6"/></svg>
+      </button>
+    </div>
+  </div>
+  <div id="runner-queue">
+    <div id="runner-queue-title">Up Next</div>
+    <div id="runner-queue-list"></div>
+  </div>
+</div>
+
+<!-- DONE SCREEN -->
+<div id="done-screen">
+  <div style="font-size:64px;margin-bottom:10px">🎉</div>
+  <h1>Done!</h1>
+  <p id="done-workout-name"></p>
+  <div class="card" style="margin:0;width:calc(100% - 32px);max-width:320px">
+    <div id="done-stats"></div>
+  </div>
+  <button class="btn btn-primary" style="margin-top:24px;font-size:16px;padding:14px 32px" onclick="closeDoneScreen()">Finish</button>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ============================================================
+// DATA LAYER
+// ============================================================
+const DB = {
+  moves: [], sets: [], workouts: [], schedule: []
+};
+
+function loadData() {
+  try {
+    const d = localStorage.getItem('apex_data');
+    if (d) Object.assign(DB, JSON.parse(d));
+  } catch(e) {}
+}
+function saveData() {
+  localStorage.setItem('apex_data', JSON.stringify(DB));
+}
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 5); }
+
+// ============================================================
+// NAVIGATION
+// ============================================================
+function switchPage(name, btn) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  btn.classList.add('active');
+  if (name === 'calendar') renderCalendar();
+  if (name === 'moves') renderMoves();
+  if (name === 'sets') renderSets();
+  if (name === 'workouts') renderWorkouts();
+}
+
+// ============================================================
+// TOAST
+// ============================================================
+let toastTimer;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+// ============================================================
+// MOVES
+// ============================================================
+let moveCat = 'Strength';
+
+function openMoveModal(id) {
+  const m = id ? DB.moves.find(x => x.id === id) : null;
+  document.getElementById('move-modal-title').textContent = m ? 'Edit Move' : 'New Move';
+  document.getElementById('move-name').value = m ? m.name : '';
+  document.getElementById('move-notes').value = m ? (m.notes || '') : '';
+  document.getElementById('move-editing-id').value = m ? m.id : '';
+  moveCat = m ? m.category : 'Strength';
+  document.querySelectorAll('#move-category-chips .chip').forEach(c => {
+    c.classList.toggle('selected', c.dataset.cat === moveCat);
+    c.onclick = () => { moveCat = c.dataset.cat; document.querySelectorAll('#move-category-chips .chip').forEach(x => x.classList.toggle('selected', x.dataset.cat === moveCat)); };
+  });
+  document.getElementById('move-modal').classList.add('open');
+}
+function closeMoveModal() { document.getElementById('move-modal').classList.remove('open'); }
+function saveMove() {
+  const name = document.getElementById('move-name').value.trim();
+  if (!name) { showToast('Enter a move name'); return; }
+  const id = document.getElementById('move-editing-id').value;
+  if (id) {
+    const m = DB.moves.find(x => x.id === id);
+    m.name = name; m.category = moveCat; m.notes = document.getElementById('move-notes').value;
+  } else {
+    DB.moves.push({ id: uid(), name, category: moveCat, notes: document.getElementById('move-notes').value });
+  }
+  saveData(); closeMoveModal(); renderMoves(); showToast(id ? 'Move updated' : 'Move saved');
+}
+function deleteMove(id) {
+  if (!confirm('Delete this move?')) return;
+  DB.moves = DB.moves.filter(x => x.id !== id);
+  DB.sets = DB.sets.filter(x => x.moveId !== id);
+  saveData(); renderMoves();
+}
+function renderMoves() {
+  const list = document.getElementById('moves-list');
+  const empty = document.getElementById('moves-empty');
+  if (!DB.moves.length) { list.innerHTML = ''; empty.style.display = 'flex'; return; }
+  empty.style.display = 'none';
+  const catEmoji = { Strength:'💪', Cardio:'🏃', Core:'🔥', Flexibility:'🧘', Balance:'⚖️', Other:'⭐' };
+  list.innerHTML = DB.moves.map(m => `
+    <div class="list-item">
+      <div class="list-item-icon">${catEmoji[m.category] || '⭐'}</div>
+      <div class="list-item-body">
+        <div class="list-item-title">${m.name}</div>
+        <div class="list-item-sub">${m.category}${m.notes ? ' · ' + m.notes.slice(0,30) : ''}</div>
+      </div>
+      <div class="list-item-actions">
+        <button class="btn btn-icon" onclick="openMoveModal('${m.id}')"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>
+        <button class="btn btn-icon" style="color:var(--accent3);border-color:var(--accent3)" onclick="deleteMove('${m.id}')"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg></button>
+      </div>
+    </div>`).join('');
+}
+
+// ============================================================
+// SETS
+// ============================================================
+function setType(t) {
+  document.getElementById('set-type-val').value = t;
+  document.querySelectorAll('.toggle-opt').forEach(o => o.classList.toggle('active', o.dataset.type === t));
+  document.getElementById('set-duration-fields').style.display = t === 'duration' ? '' : 'none';
+  document.getElementById('set-quantity-fields').style.display = t === 'quantity' ? '' : 'none';
+}
+function openSetModal(id) {
+  const s = id ? DB.sets.find(x => x.id === id) : null;
+  document.getElementById('set-modal-title').textContent = s ? 'Edit Set' : 'New Set';
+  document.getElementById('set-name').value = s ? s.name : '';
+  document.getElementById('set-rest').value = s ? s.rest : '15';
+  document.getElementById('set-editing-id').value = s ? s.id : '';
+  // Populate move select
+  const sel = document.getElementById('set-move');
+  sel.innerHTML = DB.moves.length
+    ? DB.moves.map(m => `<option value="${m.id}" ${s && s.moveId === m.id ? 'selected' : ''}>${m.name}</option>`).join('')
+    : '<option value="">No moves yet</option>';
+  const t = s ? s.type : 'duration';
+  setType(t);
+  if (t === 'duration') document.getElementById('set-duration').value = s ? s.duration : '';
+  else { document.getElementById('set-qty').value = s ? s.qty : ''; document.getElementById('set-sec-per-rep').value = s ? s.secPerRep : ''; }
+  document.getElementById('set-modal').classList.add('open');
+}
+function closeSetModal() { document.getElementById('set-modal').classList.remove('open'); }
+function saveSet() {
+  const name = document.getElementById('set-name').value.trim();
+  const moveId = document.getElementById('set-move').value;
+  const type = document.getElementById('set-type-val').value;
+  const rest = parseInt(document.getElementById('set-rest').value) || 0;
+  if (!name) { showToast('Enter a set name'); return; }
+  if (!moveId) { showToast('Select a move'); return; }
+  let extra = {};
+  if (type === 'duration') {
+    const dur = parseInt(document.getElementById('set-duration').value);
+    if (!dur) { showToast('Enter duration'); return; }
+    extra = { duration: dur };
+  } else {
+    const qty = parseInt(document.getElementById('set-qty').value);
+    const spr = parseInt(document.getElementById('set-sec-per-rep').value);
+    if (!qty || !spr) { showToast('Enter reps and seconds per rep'); return; }
+    extra = { qty, secPerRep: spr };
+  }
+  const id = document.getElementById('set-editing-id').value;
+  if (id) {
+    Object.assign(DB.sets.find(x => x.id === id), { name, moveId, type, rest, ...extra });
+  } else {
+    DB.sets.push({ id: uid(), name, moveId, type, rest, ...extra });
+  }
+  saveData(); closeSetModal(); renderSets(); showToast(id ? 'Set updated' : 'Set saved');
+}
+function deleteSet(id) {
+  if (!confirm('Delete this set?')) return;
+  DB.sets = DB.sets.filter(x => x.id !== id);
+  DB.workouts.forEach(w => w.setIds = w.setIds.filter(s => s !== id));
+  saveData(); renderSets();
+}
+function setDetail(s) {
+  const m = DB.moves.find(x => x.id === s.moveId);
+  const mName = m ? m.name : '?';
+  if (s.type === 'duration') return `${mName} · ${s.duration}s · rest ${s.rest}s`;
+  return `${mName} · ${s.qty}×${s.secPerRep}s/rep · rest ${s.rest}s`;
+}
+function setTotalTime(s) {
+  if (s.type === 'duration') return s.duration + s.rest;
+  return s.qty * s.secPerRep + s.rest;
+}
+function renderSets() {
+  const list = document.getElementById('sets-list');
+  const empty = document.getElementById('sets-empty');
+  if (!DB.sets.length) { list.innerHTML = ''; empty.style.display = 'flex'; return; }
+  empty.style.display = 'none';
+  list.innerHTML = DB.sets.map(s => `
+    <div class="list-item">
+      <div class="list-item-body">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px">
+          <div class="list-item-title">${s.name}</div>
+          <span class="badge badge-${s.type}">${s.type}</span>
+        </div>
+        <div class="list-item-sub">${setDetail(s)}</div>
+      </div>
+      <div class="list-item-actions">
+        <button class="btn btn-icon" onclick="openSetModal('${s.id}')"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>
+        <button class="btn btn-icon" style="color:var(--accent3);border-color:var(--accent3)" onclick="deleteSet('${s.id}')"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg></button>
+      </div>
+    </div>`).join('');
+}
+
+// ============================================================
+// WORKOUTS
+// ============================================================
+let workoutEditSets = []; // list of setIds (can be duplicated, so store instances with instanceId)
+
+function openWorkoutModal(id) {
+  const w = id ? DB.workouts.find(x => x.id === id) : null;
+  document.getElementById('workout-modal-title').textContent = w ? 'Edit Workout' : 'New Workout';
+  document.getElementById('workout-name').value = w ? w.name : '';
+  document.getElementById('workout-editing-id').value = w ? w.id : '';
+  workoutEditSets = w ? w.setInstances.map(x => ({ ...x })) : [];
+  renderWorkoutEditor();
+  document.getElementById('workout-modal').classList.add('open');
+}
+function closeWorkoutModal() { document.getElementById('workout-modal').classList.remove('open'); }
+function renderWorkoutEditor() {
+  // Picker chips
+  const picker = document.getElementById('workout-sets-picker');
+  picker.innerHTML = '<div style="font-family:var(--font-display);font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--text3);margin-bottom:6px">Add Sets</div>';
+  if (!DB.sets.length) { picker.innerHTML += '<div style="color:var(--text3);font-size:13px">No sets available</div>'; }
+  else picker.innerHTML += DB.sets.map(s => `<span class="chip" onclick="addSetToWorkout('${s.id}')">${s.name} +</span>`).join('');
+  
+  // List
+  const list = document.getElementById('workout-sets-list');
+  if (!workoutEditSets.length) { list.innerHTML = '<div style="color:var(--text3);font-size:13px;padding:8px 0">No sets added yet</div>'; return; }
+  list.innerHTML = workoutEditSets.map((inst, i) => {
+    const s = DB.sets.find(x => x.id === inst.setId);
+    if (!s) return '';
+    return `<div class="set-row" data-inst="${inst.iid}">
+      <div class="drag-handle" onmousedown="startDragSet(event,${i})" ontouchstart="startDragSet(event,${i})">
+        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="9" y1="8" x2="15" y2="8"/><line x1="9" y1="12" x2="15" y2="12"/><line x1="9" y1="16" x2="15" y2="16"/></svg>
+      </div>
+      <div class="set-row-body">
+        <div class="set-row-name">${s.name}</div>
+        <div class="set-row-detail">${setDetail(s)}</div>
+      </div>
+      <button class="btn btn-icon btn-sm" onclick="dupSetInWorkout(${i})" title="Duplicate">
+        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+      </button>
+      <button class="btn btn-icon btn-sm" style="color:var(--accent3)" onclick="removeSetFromWorkout(${i})">
+        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>`;
+  }).join('');
+}
+function addSetToWorkout(setId) {
+  workoutEditSets.push({ iid: uid(), setId });
+  renderWorkoutEditor();
+}
+function dupSetInWorkout(idx) {
+  const inst = { ...workoutEditSets[idx], iid: uid() };
+  workoutEditSets.splice(idx + 1, 0, inst);
+  renderWorkoutEditor();
+}
+function removeSetFromWorkout(idx) {
+  workoutEditSets.splice(idx, 1);
+  renderWorkoutEditor();
+}
+
+// Simple drag-to-reorder
+let dragIdx = null, dragY = null;
+function startDragSet(e, idx) {
+  dragIdx = idx;
+  dragY = (e.touches ? e.touches[0].clientY : e.clientY);
+  document.addEventListener('mousemove', onDragMove);
+  document.addEventListener('mouseup', onDragEnd);
+  document.addEventListener('touchmove', onDragMove, { passive: false });
+  document.addEventListener('touchend', onDragEnd);
+}
+function onDragMove(e) {
+  if (dragIdx === null) return;
+  e.preventDefault();
+  const y = e.touches ? e.touches[0].clientY : e.clientY;
+  const dy = y - dragY;
+  const rows = document.querySelectorAll('.set-row');
+  if (!rows.length) return;
+  const rowH = rows[0].offsetHeight + 6;
+  const shift = Math.round(dy / rowH);
+  const newIdx = Math.max(0, Math.min(workoutEditSets.length - 1, dragIdx + shift));
+  if (newIdx !== dragIdx) {
+    const [item] = workoutEditSets.splice(dragIdx, 1);
+    workoutEditSets.splice(newIdx, 0, item);
+    dragIdx = newIdx;
+    dragY = y;
+    renderWorkoutEditor();
+  }
+}
+function onDragEnd() {
+  dragIdx = null;
+  document.removeEventListener('mousemove', onDragMove);
+  document.removeEventListener('mouseup', onDragEnd);
+  document.removeEventListener('touchmove', onDragMove);
+  document.removeEventListener('touchend', onDragEnd);
+}
+
+function saveWorkout() {
+  const name = document.getElementById('workout-name').value.trim();
+  if (!name) { showToast('Enter a workout name'); return; }
+  if (!workoutEditSets.length) { showToast('Add at least one set'); return; }
+  const id = document.getElementById('workout-editing-id').value;
+  if (id) {
+    Object.assign(DB.workouts.find(x => x.id === id), { name, setInstances: workoutEditSets.map(x => ({ ...x })) });
+  } else {
+    DB.workouts.push({ id: uid(), name, setInstances: workoutEditSets.map(x => ({ ...x })) });
+  }
+  saveData(); closeWorkoutModal(); renderWorkouts(); showToast(id ? 'Workout updated' : 'Workout saved');
+}
+function deleteWorkout(id) {
+  if (!confirm('Delete this workout?')) return;
+  DB.workouts = DB.workouts.filter(x => x.id !== id);
+  DB.schedule = DB.schedule.filter(x => x.workoutId !== id);
+  saveData(); renderWorkouts();
+}
+function workoutTotalTime(w) {
+  return w.setInstances.reduce((sum, inst) => {
+    const s = DB.sets.find(x => x.id === inst.setId);
+    return sum + (s ? setTotalTime(s) : 0);
+  }, 0);
+}
+function fmtTime(sec) {
+  const m = Math.floor(sec / 60), s = sec % 60;
+  return m > 0 ? `${m}m ${s}s` : `${s}s`;
+}
+function renderWorkouts() {
+  const list = document.getElementById('workouts-list');
+  const empty = document.getElementById('workouts-empty');
+  if (!DB.workouts.length) { list.innerHTML = ''; empty.style.display = 'flex'; return; }
+  empty.style.display = 'none';
+  list.innerHTML = DB.workouts.map(w => {
+    const total = workoutTotalTime(w);
+    return `<div class="list-item">
+      <div class="list-item-body">
+        <div class="list-item-title">${w.name}</div>
+        <div class="list-item-sub">${w.setInstances.length} set${w.setInstances.length !== 1 ? 's' : ''} · ${fmtTime(total)}</div>
+      </div>
+      <div class="list-item-actions">
+        <button class="btn btn-primary btn-sm" onclick="startRunner('${w.id}')">▶ Start</button>
+        <button class="btn btn-icon" onclick="openWorkoutModal('${w.id}')"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>
+        <button class="btn btn-icon" style="color:var(--accent3);border-color:var(--accent3)" onclick="deleteWorkout('${w.id}')"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg></button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ============================================================
+// CALENDAR
+// ============================================================
+let calYear, calMonth, calSelectedDate;
+{
+  const now = new Date();
+  calYear = now.getFullYear();
+  calMonth = now.getMonth();
+  calSelectedDate = toDateStr(now);
+}
+function toDateStr(d) { return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); }
+function calPrev() { calMonth--; if (calMonth < 0) { calMonth = 11; calYear--; } renderCalendar(); }
+function calNext() { calMonth++; if (calMonth > 11) { calMonth = 0; calYear++; } renderCalendar(); }
+function renderCalendar() {
+  const months = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  document.getElementById('cal-month-label').textContent = months[calMonth] + ' ' + calYear;
+  const grid = document.getElementById('calendar-grid');
+  // Remove old day cells (keep headers = first 7)
+  while (grid.children.length > 7) grid.removeChild(grid.lastChild);
+  const first = new Date(calYear, calMonth, 1).getDay();
+  const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
+  const today = toDateStr(new Date());
+  const scheduledDates = new Set(DB.schedule.map(x => x.date));
+  // Prev month padding
+  const prevDays = new Date(calYear, calMonth, 0).getDate();
+  for (let i = first - 1; i >= 0; i--) {
+    const d = prevDays - i;
+    const cell = document.createElement('div');
+    cell.className = 'cal-day other-month';
+    cell.textContent = d;
+    grid.appendChild(cell);
+  }
+  for (let d = 1; d <= daysInMonth; d++) {
+    const dateStr = calYear + '-' + String(calMonth+1).padStart(2,'0') + '-' + String(d).padStart(2,'0');
+    const cell = document.createElement('div');
+    cell.className = 'cal-day';
+    cell.textContent = d;
+    if (dateStr === today) cell.classList.add('today');
+    if (dateStr === calSelectedDate) cell.classList.add('selected');
+    if (scheduledDates.has(dateStr)) cell.classList.add('has-workout');
+    cell.onclick = () => { calSelectedDate = dateStr; renderCalendar(); renderCalWorkouts(); };
+    grid.appendChild(cell);
+  }
+  // Next month
+  const total = grid.children.length - 7;
+  const rem = 42 - total;
+  for (let d = 1; d <= rem; d++) {
+    const cell = document.createElement('div');
+    cell.className = 'cal-day other-month';
+    cell.textContent = d;
+    grid.appendChild(cell);
+  }
+  renderCalWorkouts();
+}
+function renderCalWorkouts() {
+  const label = document.getElementById('cal-selected-label');
+  const list = document.getElementById('cal-workout-list');
+  const scheduled = DB.schedule.filter(x => x.date === calSelectedDate);
+  label.textContent = calSelectedDate ? formatDateLabel(calSelectedDate) : 'Scheduled Workouts';
+  if (!scheduled.length) {
+    list.innerHTML = `<div style="padding:0 16px 16px"><div class="empty-state" style="padding:20px 0">
+      <div style="color:var(--text3);font-size:13px;font-family:var(--font-display);text-transform:uppercase;letter-spacing:1px">No workouts scheduled</div>
+      <button class="btn btn-ghost btn-sm" style="margin-top:8px" onclick="openScheduleForDate('${calSelectedDate}')">+ Schedule</button>
+    </div></div>`;
+    return;
+  }
+  list.innerHTML = scheduled.map(sch => {
+    const w = DB.workouts.find(x => x.id === sch.workoutId);
+    if (!w) return '';
+    return `<div class="cal-workout-item" onclick="">
+      <div class="cal-workout-dot"></div>
+      <div>
+        <div class="cal-workout-name">${w.name}</div>
+        ${sch.time ? `<div class="cal-workout-time">${sch.time}</div>` : ''}
+      </div>
+      <div style="display:flex;gap:6px;margin-left:auto">
+        <button class="btn btn-primary btn-sm" onclick="startRunner('${w.id}')">▶</button>
+        <button class="btn btn-icon btn-sm" style="color:var(--accent3)" onclick="deleteSchedule('${sch.id}')">
+          <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+    </div>`;
+  }).join('') + `<div style="padding:0 16px 8px"><button class="btn btn-ghost btn-sm" style="width:100%" onclick="openScheduleForDate('${calSelectedDate}')">+ Add Workout</button></div>`;
+}
+function formatDateLabel(str) {
+  const d = new Date(str + 'T00:00:00');
+  return d.toLocaleDateString('en', { weekday:'long', month:'long', day:'numeric' });
+}
+function openScheduleForDate(date) {
+  document.getElementById('schedule-date').value = date || calSelectedDate;
+  const sel = document.getElementById('schedule-workout');
+  sel.innerHTML = DB.workouts.length
+    ? DB.workouts.map(w => `<option value="${w.id}">${w.name}</option>`).join('')
+    : '<option value="">No workouts</option>';
+  document.getElementById('schedule-time').value = '';
+  document.getElementById('schedule-editing-id').value = '';
+  document.getElementById('schedule-modal').classList.add('open');
+}
+function closeScheduleModal() { document.getElementById('schedule-modal').classList.remove('open'); }
+function saveSchedule() {
+  const date = document.getElementById('schedule-date').value;
+  const workoutId = document.getElementById('schedule-workout').value;
+  const time = document.getElementById('schedule-time').value;
+  if (!date || !workoutId) { showToast('Select a date and workout'); return; }
+  const id = document.getElementById('schedule-editing-id').value;
+  if (id) {
+    Object.assign(DB.schedule.find(x => x.id === id), { date, workoutId, time });
+  } else {
+    DB.schedule.push({ id: uid(), date, workoutId, time });
+  }
+  saveData(); closeScheduleModal(); renderCalendar(); showToast('Scheduled!');
+}
+function deleteSchedule(id) {
+  DB.schedule = DB.schedule.filter(x => x.id !== id);
+  saveData(); renderCalendar();
+}
+
+// ============================================================
+// AUDIO ENGINE
+// ============================================================
+let audioCtx = null;
+function getAudioCtx() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  return audioCtx;
+}
+function playBeep(freq, dur, type = 'sine', vol = 0.5) {
+  try {
+    const ctx = getAudioCtx();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.connect(gain); gain.connect(ctx.destination);
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, ctx.currentTime);
+    gain.gain.setValueAtTime(vol, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
+    osc.start(ctx.currentTime);
+    osc.stop(ctx.currentTime + dur);
+  } catch(e) {}
+}
+function playStart() { playBeep(880, .1); setTimeout(() => playBeep(1100, .2), 120); }
+function playEnd() { playBeep(660, .12); setTimeout(() => playBeep(440, .25), 140); }
+function playRep() { playBeep(1320, .08, 'square', .3); }
+function playRest() { playBeep(523, .15, 'sine', .4); }
+function playNext() { playBeep(660, .1); setTimeout(() => playBeep(880, .1), 100); setTimeout(() => playBeep(1100, .25), 200); }
+function playDone() {
+  [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => playBeep(f, .2), i * 100));
+}
+function speak(text) {
+  try {
+    const u = new SpeechSynthesisUtterance(text);
+    u.rate = 1.1; u.volume = 0.9;
+    speechSynthesis.cancel();
+    speechSynthesis.speak(u);
+  } catch(e) {}
+}
+
+// ============================================================
+// WORKOUT RUNNER
+// ============================================================
+let runner = {
+  workoutId: null,
+  steps: [], // flattened: {type:'move'|'rest', setIdx, repIdx, totalReps, duration, name, detail}
+  stepIdx: 0,
+  timeLeft: 0,
+  totalTime: 0,
+  elapsed: 0,
+  paused: false,
+  timer: null,
+  elapsedTimer: null,
+  startTime: null,
+};
+
+function buildSteps(workoutId) {
+  const w = DB.workouts.find(x => x.id === workoutId);
+  if (!w) return [];
+  const steps = [];
+  w.setInstances.forEach((inst, setIdx) => {
+    const s = DB.sets.find(x => x.id === inst.setId);
+    if (!s) return;
+    const move = DB.moves.find(x => x.id === s.moveId);
+    const moveName = move ? move.name : s.name;
+    if (s.type === 'duration') {
+      steps.push({ type: 'move', setIdx, setName: s.name, moveName, duration: s.duration, detail: `${s.duration}s`, totalSteps: w.setInstances.length });
+      if (s.rest > 0) steps.push({ type: 'rest', setIdx, setName: s.name, moveName, duration: s.rest, detail: `Rest ${s.rest}s` });
+    } else {
+      for (let r = 1; r <= s.qty; r++) {
+        steps.push({ type: 'move', setIdx, repIdx: r, totalReps: s.qty, setName: s.name, moveName, duration: s.secPerRep, detail: `Rep ${r}/${s.qty}`, totalSteps: w.setInstances.length });
+      }
+      if (s.rest > 0) steps.push({ type: 'rest', setIdx, setName: s.name, moveName, duration: s.rest, detail: `Rest after set` });
+    }
+  });
+  return steps;
+}
+
+function startRunner(workoutId) {
+  const w = DB.workouts.find(x => x.id === workoutId);
+  if (!w) return;
+  // Wake audio context
+  getAudioCtx();
+  runner.workoutId = workoutId;
+  runner.steps = buildSteps(workoutId);
+  runner.stepIdx = 0;
+  runner.elapsed = 0;
+  runner.paused = false;
+  runner.totalTime = runner.steps.reduce((s, x) => s + x.duration, 0);
+  document.getElementById('runner-workout-name').textContent = w.name;
+  document.getElementById('runner-overlay').classList.add('open');
+  runnerLoadStep();
+  runnerStartTimer();
+  runnerRenderQueue();
+}
+function stopRunner() {
+  clearInterval(runner.timer);
+  clearInterval(runner.elapsedTimer);
+  document.getElementById('runner-overlay').classList.remove('open');
+  speechSynthesis && speechSynthesis.cancel();
+}
+function runnerTogglePause() {
+  runner.paused = !runner.paused;
+  const icon = document.getElementById('runner-pause-icon');
+  if (runner.paused) {
+    icon.innerHTML = '<polygon points="5,3 19,12 5,21" fill="currentColor"/>';
+    clearInterval(runner.timer);
+  } else {
+    icon.innerHTML = '<line x1="10" y1="15" x2="10" y2="9"/><line x1="14" y1="15" x2="14" y2="9"/>';
+    runnerStartTimer();
+  }
+}
+function runnerSkip() {
+  clearInterval(runner.timer);
+  runner.stepIdx++;
+  if (runner.stepIdx >= runner.steps.length) { runnerFinish(); return; }
+  runnerLoadStep();
+  runnerStartTimer();
+  runnerRenderQueue();
+}
+function runnerPrev() {
+  clearInterval(runner.timer);
+  if (runner.stepIdx > 0) runner.stepIdx--;
+  runnerLoadStep();
+  runnerStartTimer();
+  runnerRenderQueue();
+}
+function runnerLoadStep() {
+  const step = runner.steps[runner.stepIdx];
+  if (!step) return;
+  runner.timeLeft = step.duration;
+  const isRest = step.type === 'rest';
+  document.getElementById('runner-phase-label').textContent = isRest ? 'REST' : `SET ${step.setIdx + 1}`;
+  document.getElementById('runner-move-name').textContent = step.moveName || step.setName;
+  document.getElementById('runner-move-detail').textContent = step.detail;
+  const timeEl = document.getElementById('runner-time');
+  timeEl.textContent = step.duration;
+  timeEl.className = isRest ? 'rest' : '';
+  document.getElementById('runner-count').textContent = step.totalReps ? `Rep ${step.repIdx}/${step.totalReps}` : '';
+  // Circle
+  const r = 98, circ = 2 * Math.PI * r;
+  const prog = document.getElementById('runner-circle-progress');
+  prog.style.strokeDasharray = circ;
+  prog.style.strokeDashoffset = '0';
+  prog.classList.toggle('runner-circle-rest', isRest);
+  // Announce
+  if (isRest) { playRest(); speak(`Rest. ${step.duration} seconds.`); }
+  else if (step.repIdx) { playRep(); speak(`${step.repIdx}`); }
+  else { playStart(); speak(`${step.moveName}. ${step.duration} seconds. Go!`); }
+  // Progress
+  const doneSteps = runner.steps.slice(0, runner.stepIdx).filter(s => s.type === 'move');
+  const totalMoves = runner.steps.filter(s => s.type === 'move').length;
+  document.getElementById('runner-progress-text').textContent = `${doneSteps.length}/${totalMoves}`;
+  document.getElementById('runner-progress-fill').style.width = (runner.stepIdx / runner.steps.length * 100) + '%';
+}
+function runnerStartTimer() {
+  clearInterval(runner.timer);
+  const step = runner.steps[runner.stepIdx];
+  const total = step.duration;
+  const r = 98, circ = 2 * Math.PI * r;
+  const prog = document.getElementById('runner-circle-progress');
+  prog.style.strokeDasharray = circ;
+  runner.timer = setInterval(() => {
+    runner.timeLeft--;
+    document.getElementById('runner-time').textContent = runner.timeLeft;
+    prog.style.strokeDashoffset = (1 - runner.timeLeft / total) * circ;
+    runner.elapsed++;
+    const em = Math.floor(runner.elapsed / 60), es = runner.elapsed % 60;
+    document.getElementById('runner-elapsed').textContent = `${String(em).padStart(2,'0')}:${String(es).padStart(2,'0')}`;
+    if (runner.timeLeft <= 0) {
+      clearInterval(runner.timer);
+      const step = runner.steps[runner.stepIdx];
+      if (step.type === 'move') {
+        if (step.repIdx && step.repIdx < step.totalReps) {
+          // will go to next rep step automatically
+        } else {
+          playEnd();
+        }
+      }
+      runner.stepIdx++;
+      if (runner.stepIdx >= runner.steps.length) { runnerFinish(); return; }
+      const nextStep = runner.steps[runner.stepIdx];
+      if (nextStep.type === 'move' && !nextStep.repIdx) {
+        speak(`Next: ${nextStep.moveName}`);
+        playNext();
+      }
+      runnerLoadStep();
+      if (!runner.paused) runnerStartTimer();
+      runnerRenderQueue();
+    }
+  }, 1000);
+}
+function runnerRenderQueue() {
+  const list = document.getElementById('runner-queue-list');
+  const upcoming = runner.steps.slice(runner.stepIdx, runner.stepIdx + 5);
+  list.innerHTML = upcoming.map((step, i) => {
+    const cls = i === 0 ? 'current' : '';
+    return `<div class="queue-item ${cls}">
+      <div class="queue-item-num">${i === 0 ? '▶' : runner.stepIdx + i + 1}</div>
+      <div class="queue-item-name">${step.type === 'rest' ? '💤 Rest' : step.moveName}</div>
+      <div class="queue-item-dur">${fmtTime(step.duration)}</div>
+    </div>`;
+  }).join('');
+}
+function runnerFinish() {
+  clearInterval(runner.timer);
+  document.getElementById('runner-overlay').classList.remove('open');
+  playDone();
+  speak('Workout complete! Great job!');
+  const w = DB.workouts.find(x => x.id === runner.workoutId);
+  document.getElementById('done-workout-name').textContent = w ? w.name : '';
+  const totalMoves = runner.steps.filter(s => s.type === 'move').length;
+  const em = Math.floor(runner.elapsed / 60), es = runner.elapsed % 60;
+  document.getElementById('done-stats').innerHTML = `
+    <div class="info-row"><span class="info-key">Duration</span><span class="info-val">${em}m ${es}s</span></div>
+    <div class="info-row"><span class="info-key">Total Reps/Sets</span><span class="info-val">${totalMoves}</span></div>
+    <div class="info-row"><span class="info-key">Workout</span><span class="info-val">${w ? w.name : '—'}</span></div>`;
+  document.getElementById('done-screen').classList.add('show');
+}
+function closeDoneScreen() { document.getElementById('done-screen').classList.remove('show'); }
+
+// ============================================================
+// MODALS - click outside to close
+// ============================================================
+document.querySelectorAll('.modal-overlay').forEach(overlay => {
+  overlay.addEventListener('click', e => { if (e.target === overlay) overlay.classList.remove('open'); });
+});
+
+// ============================================================
+// SERVICE WORKER
+// ============================================================
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+}
+
+// ============================================================
+// INIT
+// ============================================================
+loadData();
+renderMoves();
+
+// Seed sample data if empty
+if (!DB.moves.length) {
+  DB.moves = [
+    { id: uid(), name: 'Push-up', category: 'Strength', notes: '' },
+    { id: uid(), name: 'Squat', category: 'Strength', notes: '' },
+    { id: uid(), name: 'Plank', category: 'Core', notes: '' },
+    { id: uid(), name: 'Jumping Jack', category: 'Cardio', notes: '' },
+  ];
+  const [p, sq, pl, jj] = DB.moves;
+  DB.sets = [
+    { id: uid(), name: 'Push-up Burst', moveId: p.id, type: 'quantity', qty: 10, secPerRep: 3, rest: 20 },
+    { id: uid(), name: 'Deep Squat Hold', moveId: sq.id, type: 'duration', duration: 30, rest: 15 },
+    { id: uid(), name: 'Plank Hold', moveId: pl.id, type: 'duration', duration: 45, rest: 20 },
+    { id: uid(), name: 'Jack Attack', moveId: jj.id, type: 'quantity', qty: 20, secPerRep: 2, rest: 15 },
+  ];
+  const [s1, s2, s3, s4] = DB.sets;
+  DB.workouts = [
+    { id: uid(), name: 'Morning Blast', setInstances: [
+      { iid: uid(), setId: s1.id }, { iid: uid(), setId: s3.id }, { iid: uid(), setId: s4.id },
+    ]},
+    { id: uid(), name: 'Full Body', setInstances: [
+      { iid: uid(), setId: s1.id }, { iid: uid(), setId: s2.id }, { iid: uid(), setId: s3.id }, { iid: uid(), setId: s4.id },
+    ]},
+  ];
+  const today = toDateStr(new Date());
+  DB.schedule.push({ id: uid(), date: today, workoutId: DB.workouts[0].id, time: '07:00' });
+  saveData();
+  renderMoves();
+  renderSets();
+  renderWorkouts();
+}
+</script>
+</body>
+</html>
